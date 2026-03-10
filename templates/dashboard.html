@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PaceZero — LP Pipeline</title>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:           #f5f2ec;
+      --surface:      #faf8f4;
+      --surface-2:    #f0ece3;
+      --border:       #e2ddd4;
+      --border-light: #ede9e0;
+      --text:         #1a1a18;
+      --text-2:       #4a4a44;
+      --sub:          #8a8578;
+      --muted:        #c4bfb4;
+
+      --green:        #2d7a4f;
+      --green-light:  #e8f4ed;
+      --green-mid:    #4fa870;
+
+      --blue:         #2c5f8a;
+      --blue-light:   #e8f0f8;
+
+      --amber:        #a07020;
+      --amber-light:  #fdf3e0;
+
+      --red:          #8a2c2c;
+      --red-light:    #faeaea;
+
+      --radius:       8px;
+      --shadow:       0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04);
+      --shadow-lg:    0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 13px;
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+      height: 56px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 1px 0 var(--border-light);
+    }
+
+    .logo {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .logo-name {
+      font-family: 'Lora', serif;
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--green);
+      letter-spacing: -0.3px;
+    }
+
+    .logo-divider {
+      width: 1px;
+      height: 16px;
+      background: var(--border);
+    }
+
+    .logo-sub {
+      font-size: 12px;
+      color: var(--sub);
+      font-weight: 300;
+      letter-spacing: 0.3px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .header-pill {
+      background: var(--green-light);
+      color: var(--green);
+      border: 1px solid #c2dfd0;
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    /* ── LAYOUT ── */
+    .page {
+      display: grid;
+      grid-template-columns: 236px 1fr;
+      min-height: calc(100vh - 56px);
+    }
+
+    /* ── SIDEBAR ── */
+    aside {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      overflow-y: auto;
+    }
+
+    .sidebar-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    /* stat cards */
+    .stat-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+
+    .stat-card.wide {
+      grid-column: span 2;
+    }
+
+    .stat-value {
+      font-family: 'Lora', serif;
+      font-size: 28px;
+      font-weight: 600;
+      color: var(--green);
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--sub);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    /* tier breakdown bars */
+    .tier-bar-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .tier-bar-label {
+      width: 70px;
+      font-size: 11px;
+      color: var(--text-2);
+      flex-shrink: 0;
+    }
+
+    .tier-bar-track {
+      flex: 1;
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .tier-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.6s ease;
+    }
+
+    .tier-bar-count {
+      font-size: 11px;
+      color: var(--sub);
+      width: 24px;
+      text-align: right;
+    }
+
+    /* filters */
+    .filter-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: var(--radius);
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 12px;
+      appearance: none;
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238a8578'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 28px;
+      transition: border-color 0.15s;
+    }
+
+    select:focus { outline: none; border-color: var(--green); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--green);
+      cursor: pointer;
+    }
+
+    .range-labels {
+      display: flex;
+      justify-content: space-between;
+      color: var(--sub);
+      font-size: 10px;
+      margin-top: 4px;
+    }
+
+    .range-value {
+      font-weight: 600;
+      color: var(--green);
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .chip {
+      padding: 5px 11px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-2);
+      cursor: pointer;
+      font-size: 11px;
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 400;
+      transition: all 0.15s;
+    }
+
+    .chip:hover {
+      border-color: var(--green);
+      color: var(--green);
+      background: var(--green-light);
+    }
+
+    .chip.active {
+      background: var(--green-light);
+      border-color: #b0d8c0;
+      color: var(--green);
+      font-weight: 500;
+    }
+
+    /* ── MAIN ── */
+    main {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      gap: 16px;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      max-width: 320px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 14px;
+      pointer-events: none;
+    }
+
+    .search-box {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 12px 8px 32px;
+      color: var(--text);
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 12px;
+      transition: border-color 0.15s;
+    }
+
+    .search-box:focus { outline: none; border-color: var(--green); }
+    .search-box::placeholder { color: var(--muted); }
+
+    .result-count {
+      color: var(--sub);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    /* ── TABLE ── */
+    .table-wrap {
+      overflow: auto;
+      flex: 1;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead th {
+      padding: 10px 18px;
+      text-align: left;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--sub);
+      background: var(--surface);
+      border-bottom: 2px solid var(--border);
+      position: sticky;
+      top: 0;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.15s;
+    }
+
+    thead th:hover { color: var(--text-2); }
+    thead th.sorted { color: var(--green); }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border-light);
+      cursor: pointer;
+      transition: background 0.1s;
+      animation: fadeIn 0.2s ease both;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    tbody tr:hover { background: var(--surface); }
+
+    td {
+      padding: 13px 18px;
+      vertical-align: middle;
+    }
+
+    .td-contact { }
+    .td-name {
+      font-weight: 500;
+      color: var(--text);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .td-role {
+      font-size: 11px;
+      color: var(--sub);
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+
+    .td-org {
+      color: var(--text-2);
+      font-size: 12px;
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .score-cell { }
+    .score-num {
+      font-family: 'Lora', serif;
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    .score-bar-wrap {
+      width: 64px;
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-top: 5px;
+    }
+
+    .score-bar { height: 100%; border-radius: 2px; }
+
+    .dim-pills {
+      display: flex;
+      gap: 3px;
+    }
+
+    .dim-pill {
+      width: 30px;
+      text-align: center;
+      padding: 3px 0;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      background: var(--surface-2);
+      color: var(--text-2);
+      border: 1px solid var(--border);
+    }
+
+    .dim-pill-label {
+      display: flex;
+      gap: 3px;
+      margin-top: 3px;
+    }
+
+    .dim-pill-label span {
+      width: 30px;
+      text-align: center;
+      font-size: 9px;
+      color: var(--muted);
+    }
+
+    /* tier badges */
+    .tier-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      white-space: nowrap;
+    }
+
+    .tier-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+    }
+
+    .tier-PRIORITY { background: var(--green-light);  color: var(--green); border: 1px solid #b8dfc8; }
+    .tier-STRONG   { background: var(--blue-light);   color: var(--blue);  border: 1px solid #b8cfe0; }
+    .tier-MODERATE { background: var(--amber-light);  color: var(--amber); border: 1px solid #e0cfa0; }
+    .tier-WEAK     { background: var(--red-light);    color: var(--red);   border: 1px solid #ddb8b8; }
+
+    .lp-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--sub);
+    }
+
+    .lp-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .lp-yes { background: var(--green-mid); }
+    .lp-no  { background: var(--red); }
+    .lp-unk { background: var(--muted); }
+
+    /* ── DETAIL PANEL ── */
+    .panel-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(26, 26, 24, 0.35);
+      z-index: 100;
+      backdrop-filter: blur(3px);
+    }
+
+    .panel-overlay.open { display: block; }
+
+    .detail-panel {
+      position: fixed;
+      top: 0; right: 0; bottom: 0;
+      width: 500px;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      z-index: 101;
+      overflow-y: auto;
+      transform: translateX(100%);
+      transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .detail-panel.open { transform: translateX(0); }
+
+    .panel-header {
+      padding: 24px 28px 20px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: var(--surface);
+      z-index: 1;
+    }
+
+    .panel-close {
+      position: absolute;
+      top: 20px; right: 22px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      width: 28px; height: 28px;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--sub);
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: monospace;
+    }
+
+    .panel-close:hover {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    .panel-name {
+      font-family: 'Lora', serif;
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--text);
+      padding-right: 36px;
+      line-height: 1.2;
+    }
+
+    .panel-meta {
+      font-size: 12px;
+      color: var(--sub);
+      margin-top: 4px;
+    }
+
+    .panel-body {
+      padding: 20px 28px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* composite score hero */
+    .score-hero {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+    }
+
+    .score-hero-left {}
+    .score-hero-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--sub);
+      margin-bottom: 4px;
+    }
+
+    .score-hero-num {
+      font-family: 'Lora', serif;
+      font-size: 52px;
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    .score-hero-denom {
+      font-family: 'Lora', serif;
+      font-size: 20px;
+      color: var(--sub);
+      margin-left: 3px;
+    }
+
+    .score-hero-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    /* section */
+    .panel-section-title {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      color: var(--muted);
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    /* dimension rows */
+    .dim-block {
+      background: var(--bg);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 8px;
+    }
+
+    .dim-block-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .dim-block-name {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-2);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .dim-block-weight {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .dim-block-score-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .dim-block-score {
+      font-family: 'Lora', serif;
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--green);
+      min-width: 36px;
+    }
+
+    .dim-block-bar-wrap {
+      flex: 1;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+    }
+
+    .dim-block-bar {
+      height: 100%;
+      border-radius: 2px;
+      background: var(--green);
+    }
+
+    .dim-block-reasoning {
+      font-size: 12px;
+      color: var(--text-2);
+      line-height: 1.6;
+    }
+
+    /* info grid */
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .info-cell {
+      background: var(--bg);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+    }
+
+    .info-cell-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .info-cell-value {
+      font-size: 12px;
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    .flag-yes { color: var(--green); font-weight: 500; }
+    .flag-no  { color: var(--red);   font-weight: 500; }
+    .flag-unk { color: var(--sub); }
+
+    /* evidence block */
+    .evidence {
+      background: var(--bg);
+      border-left: 3px solid var(--border);
+      border-radius: 0 var(--radius) var(--radius) 0;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: var(--text-2);
+      line-height: 1.6;
+    }
+
+    .evidence.green { border-left-color: var(--green-mid); }
+    .evidence.amber { border-left-color: var(--amber); }
+    .evidence.red   { border-left-color: var(--red); }
+
+    /* loading */
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 200px;
+      color: var(--sub);
+      font-size: 13px;
+    }
+
+    /* scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-name">PaceZero</span>
+    <div class="logo-divider"></div>
+    <span class="logo-sub">LP Pipeline Intelligence</span>
+  </div>
+  <div class="header-right">
+    <span class="header-pill" id="header-pill">Loading...</span>
+  </div>
+</header>
+
+<div class="page">
+
+  <!-- SIDEBAR -->
+  <aside>
+
+    <div>
+      <div class="sidebar-label">Pipeline Overview</div>
+      <div class="stat-row">
+        <div class="stat-card">
+          <div class="stat-value" id="stat-total">—</div>
+          <div class="stat-label">Prospects</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-lps">—</div>
+          <div class="stat-label">Conf. LPs</div>
+        </div>
+        <div class="stat-card wide">
+          <div class="stat-value" id="stat-avg">—</div>
+          <div class="stat-label">Avg Composite Score</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="sidebar-label">Tier Breakdown</div>
+      <div id="tier-bars"></div>
+    </div>
+
+    <div>
+      <div class="sidebar-label">Filter by Tier</div>
+      <div class="chip-row" id="tier-chips">
+        <div class="chip active" data-tier="">All</div>
+        <div class="chip" data-tier="PRIORITY CLOSE">Priority</div>
+        <div class="chip" data-tier="STRONG FIT">Strong</div>
+        <div class="chip" data-tier="MODERATE FIT">Moderate</div>
+        <div class="chip" data-tier="WEAK FIT">Weak</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="sidebar-label">Region</div>
+      <div class="filter-section">
+        <select id="region-select">
+          <option value="">All Regions</option>
+        </select>
+      </div>
+    </div>
+
+    <div>
+      <div class="sidebar-label">Min Score: <span class="range-value" id="min-score-label">0</span></div>
+      <input type="range" id="min-score" min="0" max="10" step="0.5" value="0"/>
+      <div class="range-labels"><span>0</span><span>10</span></div>
+    </div>
+
+    <div>
+      <div class="sidebar-label">LP Status</div>
+      <div class="chip-row" id="lp-chips">
+        <div class="chip active" data-lp="">All</div>
+        <div class="chip" data-lp="true">LP Only</div>
+        <div class="chip" data-lp="false">Non-LP</div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+    <div class="toolbar">
+      <div class="search-wrap">
+        <span class="search-icon">⌕</span>
+        <input class="search-box" id="search" placeholder="Search name or organization..." type="text"/>
+      </div>
+      <span class="result-count" id="result-count"></span>
+    </div>
+
+    <div class="table-wrap">
+      <table id="prospects-table">
+        <thead>
+          <tr>
+            <th data-col="contact_name">Contact</th>
+            <th data-col="organization">Organization</th>
+            <th data-col="tier">Tier</th>
+            <th data-col="composite_score" class="sorted">Score ↓</th>
+            <th>Dimensions</th>
+            <th data-col="region">Region</th>
+            <th data-col="estimated_check_size">Est. Check</th>
+          </tr>
+        </thead>
+        <tbody id="table-body">
+          <tr><td colspan="7" class="loading">Loading prospects...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<!-- OVERLAY + PANEL -->
+<div class="panel-overlay" id="overlay"></div>
+<div class="detail-panel" id="detail-panel">
+  <div class="panel-header">
+    <button class="panel-close" id="panel-close">✕</button>
+    <div class="panel-name" id="panel-name">—</div>
+    <div class="panel-meta" id="panel-meta">—</div>
+  </div>
+  <div class="panel-body" id="panel-body"></div>
+</div>
+
+<script>
+  let allProspects = [];
+  let filtered = [];
+  let activeFilters = { tier: '', region: '', minScore: 0, lp: '', search: '' };
+  let sortCol = 'composite_score';
+  let sortDir = -1;
+
+  // ── Tier helpers ──
+  function tierClass(tier) {
+    if (!tier) return '';
+    if (tier.startsWith('PRIORITY')) return 'tier-PRIORITY';
+    if (tier.startsWith('STRONG'))   return 'tier-STRONG';
+    if (tier.startsWith('MODERATE')) return 'tier-MODERATE';
+    return 'tier-WEAK';
+  }
+
+  function tierColor(tier) {
+    if (!tier) return 'var(--muted)';
+    if (tier.startsWith('PRIORITY')) return 'var(--green)';
+    if (tier.startsWith('STRONG'))   return 'var(--blue)';
+    if (tier.startsWith('MODERATE')) return 'var(--amber)';
+    return 'var(--red)';
+  }
+
+  function tierShort(tier) {
+    if (!tier) return '—';
+    if (tier.startsWith('PRIORITY')) return 'Priority Close';
+    if (tier.startsWith('STRONG'))   return 'Strong Fit';
+    if (tier.startsWith('MODERATE')) return 'Moderate Fit';
+    return 'Weak Fit';
+  }
+
+  function scoreColor(score) {
+    if (score >= 8)   return 'var(--green)';
+    if (score >= 6.5) return 'var(--blue)';
+    if (score >= 5)   return 'var(--amber)';
+    return 'var(--red)';
+  }
+
+  function lpDot(is_lp) {
+    if (is_lp === true  || is_lp === 1) return '<span class="lp-dot lp-yes"></span>';
+    if (is_lp === false || is_lp === 0) return '<span class="lp-dot lp-no"></span>';
+    return '<span class="lp-dot lp-unk"></span>';
+  }
+
+  function flagVal(val, yesLabel='Yes', noLabel='No') {
+    if (val === 1 || val === true)  return `<span class="flag-yes">✓ ${yesLabel}</span>`;
+    if (val === 0 || val === false) return `<span class="flag-no">✗ ${noLabel}</span>`;
+    return `<span class="flag-unk">Unknown</span>`;
+  }
+
+  // ── Fetch ──
+  async function loadStats() {
+    const res = await fetch('/api/stats');
+    const data = await res.json();
+    document.getElementById('stat-total').textContent = data.stats.total_prospects;
+    document.getElementById('stat-lps').textContent = data.stats.confirmed_lps;
+    document.getElementById('stat-avg').textContent = data.stats.avg_composite_score.toFixed(2);
+    document.getElementById('header-pill').textContent =
+      `Top score: ${data.stats.top_composite_score}`;
+
+    // Tier bars
+    const total = data.stats.total_prospects;
+    const tierOrder = ['PRIORITY CLOSE','STRONG FIT','MODERATE FIT','WEAK FIT'];
+    const tierMap = {};
+    data.tiers.forEach(t => { tierMap[t.tier] = t.count; });
+
+    const barsEl = document.getElementById('tier-bars');
+    barsEl.innerHTML = tierOrder.map(tier => {
+      const count = tierMap[tier] || 0;
+      const pct = total ? (count / total * 100).toFixed(0) : 0;
+      const color = tierColor(tier);
+      return `
+        <div class="tier-bar-item">
+          <div class="tier-bar-label">${tierShort(tier)}</div>
+          <div class="tier-bar-track">
+            <div class="tier-bar-fill" style="width:${pct}%;background:${color}"></div>
+          </div>
+          <div class="tier-bar-count">${count}</div>
+        </div>`;
+    }).join('');
+  }
+
+  async function loadRegions() {
+    const res = await fetch('/api/regions');
+    const regions = await res.json();
+    const sel = document.getElementById('region-select');
+    regions.forEach(r => {
+      const opt = document.createElement('option');
+      opt.value = r; opt.textContent = r;
+      sel.appendChild(opt);
+    });
+  }
+
+  async function loadProspects() {
+    const res = await fetch('/api/prospects?limit=500');
+    allProspects = await res.json();
+    applyFilters();
+  }
+
+  // ── Filter + Sort ──
+  function applyFilters() {
+    filtered = allProspects.filter(p => {
+      if (activeFilters.tier && p.tier !== activeFilters.tier) return false;
+      if (activeFilters.region && p.region !== activeFilters.region) return false;
+      if (activeFilters.minScore && p.composite_score < activeFilters.minScore) return false;
+      if (activeFilters.lp === 'true'  && !p.is_lp) return false;
+      if (activeFilters.lp === 'false' &&  p.is_lp) return false;
+      if (activeFilters.search) {
+        const q = activeFilters.search.toLowerCase();
+        if (!p.contact_name?.toLowerCase().includes(q) &&
+            !p.organization?.toLowerCase().includes(q)) return false;
+      }
+      return true;
+    });
+
+    filtered.sort((a, b) => {
+      const av = a[sortCol] ?? '';
+      const bv = b[sortCol] ?? '';
+      if (av < bv) return sortDir;
+      if (av > bv) return -sortDir;
+      return 0;
+    });
+
+    renderTable();
+  }
+
+  // ── Table ──
+  function renderTable() {
+    const tbody = document.getElementById('table-body');
+    document.getElementById('result-count').textContent =
+      `${filtered.length} prospect${filtered.length !== 1 ? 's' : ''}`;
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="loading">No prospects match your filters.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.map((p, i) => {
+      const score = p.composite_score ?? 0;
+      const barW = (score / 10 * 100).toFixed(0);
+      const col = scoreColor(score);
+
+      return `
+        <tr onclick="openPanel(${p.id})" style="animation-delay:${Math.min(i * 0.02, 0.4)}s">
+          <td class="td-contact">
+            <div class="td-name">${lpDot(p.is_lp)} ${p.contact_name ?? '—'}</div>
+            <div class="td-role">${p.role ?? ''}</div>
+          </td>
+          <td class="td-org" title="${p.organization ?? ''}">${p.organization ?? '—'}</td>
+          <td>
+            <span class="tier-badge ${tierClass(p.tier)}">
+              <span class="tier-dot" style="background:${tierColor(p.tier)}"></span>
+              ${tierShort(p.tier)}
+            </span>
+          </td>
+          <td class="score-cell">
+            <div class="score-num" style="color:${col}">${score.toFixed(2)}</div>
+            <div class="score-bar-wrap">
+              <div class="score-bar" style="width:${barW}%;background:${col}"></div>
+            </div>
+          </td>
+          <td>
+            <div class="dim-pills">
+              <div class="dim-pill" title="Sector Fit (35%)">${p.score_sector_fit ?? '?'}</div>
+              <div class="dim-pill" title="Relationship (30%)">${p.score_relationship_depth ?? '?'}</div>
+              <div class="dim-pill" title="Halo Value (20%)">${p.score_halo_value ?? '?'}</div>
+              <div class="dim-pill" title="Emerging Fit (15%)">${p.score_emerging_fit ?? '?'}</div>
+            </div>
+            <div class="dim-pill-label">
+              <span>SEC</span><span>REL</span><span>HAL</span><span>EMG</span>
+            </div>
+          </td>
+          <td style="color:var(--sub);font-size:12px">${p.region ?? '—'}</td>
+          <td style="color:var(--text-2);font-size:12px">${p.estimated_check_size ?? '—'}</td>
+        </tr>`;
+    }).join('');
+  }
+
+  // ── Detail Panel ──
+  async function openPanel(id) {
+    const res = await fetch(`/api/prospect/${id}`);
+    const p = await res.json();
+
+    document.getElementById('panel-name').textContent = p.contact_name ?? '—';
+    document.getElementById('panel-meta').textContent =
+      [p.role, p.organization, p.region].filter(Boolean).join(' · ');
+
+    const score = p.composite_score ?? 0;
+    const col = scoreColor(score);
+
+    const dims = [
+      { name: 'Sector & Mandate Fit', weight: '35%', score: p.score_sector_fit, reasoning: p.reasoning_sector_fit },
+      { name: 'Relationship Depth',   weight: '30%', score: p.score_relationship_depth, reasoning: p.reasoning_relationship_depth },
+      { name: 'Halo & Strategic Value', weight: '20%', score: p.score_halo_value, reasoning: p.reasoning_halo_value },
+      { name: 'Emerging Manager Fit', weight: '15%', score: p.score_emerging_fit, reasoning: p.reasoning_emerging_fit },
+    ];
+
+    const evidenceClass = p.is_lp ? 'green' : (p.is_lp === false ? 'red' : '');
+
+    document.getElementById('panel-body').innerHTML = `
+
+      <div class="score-hero">
+        <div class="score-hero-left">
+          <div class="score-hero-label">Composite Score</div>
+          <div>
+            <span class="score-hero-num" style="color:${col}">${score.toFixed(2)}</span>
+            <span class="score-hero-denom">/10</span>
+          </div>
+        </div>
+        <div class="score-hero-right">
+          <span class="tier-badge ${tierClass(p.tier)}">
+            <span class="tier-dot" style="background:${tierColor(p.tier)}"></span>
+            ${tierShort(p.tier)}
+          </span>
+          <div style="font-size:11px;color:var(--sub);text-align:right">
+            ${p.contact_status ?? ''}
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel-section-title">Scoring Breakdown</div>
+        ${dims.map(d => `
+          <div class="dim-block">
+            <div class="dim-block-header">
+              <span class="dim-block-name">${d.name}</span>
+              <span class="dim-block-weight">${d.weight}</span>
+            </div>
+            <div class="dim-block-score-row">
+              <div class="dim-block-score">${d.score ?? '?'}</div>
+              <div class="dim-block-bar-wrap">
+                <div class="dim-block-bar" style="width:${((d.score ?? 0) / 10 * 100).toFixed(0)}%"></div>
+              </div>
+            </div>
+            <div class="dim-block-reasoning">${d.reasoning ?? '—'}</div>
+          </div>`).join('')}
+      </div>
+
+      <div>
+        <div class="panel-section-title">Organization Intelligence</div>
+        <div class="info-grid">
+          <div class="info-cell">
+            <div class="info-cell-label">LP Status</div>
+            <div class="info-cell-value">${flagVal(p.is_lp, 'Confirmed LP', 'Not an LP')}</div>
+          </div>
+          <div class="info-cell">
+            <div class="info-cell-label">LP Confidence</div>
+            <div class="info-cell-value">${p.lp_confidence ?? '—'}</div>
+          </div>
+          <div class="info-cell">
+            <div class="info-cell-label">AUM</div>
+            <div class="info-cell-value">${p.aum ?? 'Unknown'}</div>
+          </div>
+          <div class="info-cell">
+            <div class="info-cell-label">Est. Check Size</div>
+            <div class="info-cell-value">${p.estimated_check_size ?? 'Unknown'}</div>
+          </div>
+          <div class="info-cell">
+            <div class="info-cell-label">Private Credit</div>
+            <div class="info-cell-value">${flagVal(p.has_private_credit_allocation)}</div>
+          </div>
+          <div class="info-cell">
+            <div class="info-cell-label">Sustainability</div>
+            <div class="info-cell-value">${flagVal(p.has_sustainability_mandate)}</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel-section-title">LP Evidence</div>
+        <div class="evidence ${evidenceClass}">${p.lp_evidence ?? '—'}</div>
+      </div>
+
+      <div>
+        <div class="panel-section-title">Mandate Evidence</div>
+        <div class="evidence">${p.mandate_evidence ?? '—'}</div>
+      </div>
+
+      <div>
+        <div class="panel-section-title">Emerging Manager Signal</div>
+        <div class="evidence">${p.emerging_manager_evidence ?? '—'}</div>
+      </div>
+
+      ${p.research_notes ? `
+      <div>
+        <div class="panel-section-title">Research Notes</div>
+        <div class="evidence amber">${p.research_notes}</div>
+      </div>` : ''}
+
+      <div>
+        <div class="panel-section-title">Enrichment Quality</div>
+        <div class="info-grid">
+          <div class="info-cell">
+            <div class="info-cell-label">Confidence</div>
+            <div class="info-cell-value">${p.overall_enrichment_confidence ?? '—'}</div>
+          </div>
+          <div class="info-cell">
+            <div class="info-cell-label">Email</div>
+            <div class="info-cell-value">${p.email ?? '—'}</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('overlay').classList.add('open');
+    document.getElementById('detail-panel').classList.add('open');
+  }
+
+  function closePanel() {
+    document.getElementById('overlay').classList.remove('open');
+    document.getElementById('detail-panel').classList.remove('open');
+  }
+
+  // ── Events ──
+  document.getElementById('panel-close').addEventListener('click', closePanel);
+  document.getElementById('overlay').addEventListener('click', closePanel);
+
+  document.getElementById('search').addEventListener('input', e => {
+    activeFilters.search = e.target.value;
+    applyFilters();
+  });
+
+  document.getElementById('region-select').addEventListener('change', e => {
+    activeFilters.region = e.target.value;
+    applyFilters();
+    });
+
+  document.getElementById('min-score').addEventListener('input', e => {
+    activeFilters.minScore = parseFloat(e.target.value);
+    document.getElementById('min-score-label').textContent = e.target.value;
+    applyFilters();
+  });
+
+  document.querySelectorAll('#tier-chips .chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('#tier-chips .chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      activeFilters.tier = chip.dataset.tier;
+      applyFilters();
+    });
+  });
+
+  document.querySelectorAll('#lp-chips .chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('#lp-chips .chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      activeFilters.lp = chip.dataset.lp;
+      applyFilters();
+    });
+  });
+
+  document.querySelectorAll('thead th[data-col]').forEach(th => {
+    th.addEventListener('click', () => {
+      const col = th.dataset.col;
+      if (sortCol === col) { sortDir *= -1; }
+      else { sortCol = col; sortDir = -1; }
+      document.querySelectorAll('thead th').forEach(t => {
+        t.classList.remove('sorted');
+        t.textContent = t.textContent.replace(/ [↑↓]$/, '');
+      });
+      th.classList.add('sorted');
+      th.textContent = th.textContent + (sortDir === -1 ? ' ↓' : ' ↑');
+      applyFilters();
+    });
+  });
+
+  // ── Init ──
+  loadStats();
+  loadRegions();
+  loadProspects();
+</script>
+</body>
+</html>
