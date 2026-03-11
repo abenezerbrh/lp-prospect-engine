@@ -143,37 +143,86 @@ def score_emerging_fit(row):
     """
     Score 1-10 based on whether this LP has structural appetite for
     backing a Fund I/II or emerging manager like PaceZero.
+
+    Uses two layers:
+    1. Enrichment signal — what the model found about emerging manager programs
+    2. Org type caps and floors — structural reality of how these institutions operate
     """
     appetite = str(row.get("emerging_manager_appetite", "")).strip().lower()
     org_type = str(row.get("Org Type", "")).strip().lower()
 
-    emerging_friendly_types = [
-        "fund of funds", "single family office", "multi-family office",
-        "foundation", "endowment"
-    ]
-    is_emerging_friendly = any(t in org_type for t in emerging_friendly_types)
+    # ── Org type structural rules ──
+    # These caps and floors apply regardless of what enrichment found.
+    # They reflect how these institution types structurally behave.
 
+    # Hard caps — these org types almost never back emerging managers
+    hard_cap_types = {
+        "pension":        4,
+        "insurance":      4,
+        "asset manager":  4,
+    }
+
+    # Soft floors — these org types are structurally open to emerging managers
+    soft_floor_types = {
+        "fund of funds":        6,
+        "single family office": 5,
+        "multi-family office":  5,
+        "hnwi":                 5,
+    }
+
+    # Neutral types — no cap or floor, enrichment signal drives the score
+    # foundation, endowment, ria, fia, private capital firm → no structural rule
+
+    def get_cap():
+        for key, cap in hard_cap_types.items():
+            if key in org_type:
+                return cap
+        return None
+
+    def get_floor():
+        for key, floor in soft_floor_types.items():
+            if key in org_type:
+                return floor
+        return None
+
+    cap = get_cap()
+    floor = get_floor()
+
+    # ── Base score from enrichment signal ──
     if appetite == "high":
-        return 9, "Known emerging manager program or documented history of Fund I/II commitments"
+        base = 9
+        reason = "Known emerging manager program or documented history of Fund I/II commitments"
 
-    if appetite == "medium":
-        base = 6 if is_emerging_friendly else 5
-        reason = (
-            "Moderate emerging manager appetite — org type supports this"
-            if is_emerging_friendly
-            else "Moderate emerging manager appetite — limited evidence"
-        )
-        return base, reason
+    elif appetite == "medium":
+        base = 6
+        reason = "Some openness to emerging managers — moderate evidence found"
 
-    if appetite == "low":
-        return 2, "Prefers established managers — low structural fit for PaceZero as Fund II"
+    elif appetite == "low":
+        base = 2
+        reason = "Prefers established managers — low structural fit for PaceZero as Fund II"
 
-    # Unknown — use org type as a proxy
-    if is_emerging_friendly:
-        return 5, f"Emerging manager appetite unknown — org type ({row.get('Org Type')}) suggests structural openness"
+    else:
+        # Unknown — use org type as the signal
+        if floor is not None:
+            base = floor
+            reason = f"Emerging manager appetite unknown — org type ({row.get('Org Type')}) is structurally open to emerging managers"
+        elif cap is not None:
+            base = 3
+            reason = f"Emerging manager appetite unknown — org type ({row.get('Org Type')}) structurally favours established managers"
+        else:
+            base = 4
+            reason = "Emerging manager appetite unknown — insufficient evidence, defaulting to cautious mid-low"
 
-    return 3, "Emerging manager appetite unknown — defaulting to low-medium"
+    # ── Apply cap and floor ──
+    if cap is not None and base > cap:
+        base = cap
+        reason += f" | Capped at {cap} — {row.get('Org Type')} institutions structurally prefer established managers"
 
+    if floor is not None and base < floor:
+        base = floor
+        reason += f" | Floored at {floor} — {row.get('Org Type')} org type is structurally open to emerging managers"
+
+    return base, reason
 
 # ---------------------------------------------------------------------------
 # Composite scoring and tiering
