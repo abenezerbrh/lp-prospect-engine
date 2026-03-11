@@ -1,9 +1,15 @@
 import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import threading
+
 
 from flask import Flask, render_template, request, jsonify
 from database import query_prospects, get_tier_summary, get_stats, get_connection
+
+from dashboard import file_pipeline
+from pathlib import Path
+import pandas as pd
 
 app = Flask(
     __name__,
@@ -74,6 +80,40 @@ def api_regions():
     rows = cursor.fetchall()
     conn.close()
     return jsonify([r[0] for r in rows])
+
+
+@app.route("/api/upload", methods=["POST"])
+def upload_file():
+    if "file" not in request.files:
+        return jsonify({"error": "No file provided"}), 400
+
+    file = request.files["file"]
+
+    if not file.filename.endswith((".csv", ".xlsx", ".xls")):
+        return jsonify({"error": "Only CSV or Excel files are accepted"}), 400
+
+    upload_path = Path("data/raw/uploaded_contacts.csv")
+    os.makedirs(upload_path.parent, exist_ok=True)
+
+    # Convert Excel to CSV if needed
+    if file.filename.endswith((".xlsx", ".xls")):
+        df = pd.read_excel(file)
+        df.to_csv(upload_path, index=False)
+    else:
+        file.save(upload_path)
+
+    # Run the pipeline in a background thread so the request doesn't time out
+    def run():
+        try:
+            cost =file_pipeline(upload_path)
+            last_run_cost = f"${cost:.4f}"
+
+        except Exception as e:
+            print(f"Pipeline error: {e}")
+
+    threading.Thread(target=run).start()
+
+    return jsonify({"message": "File uploaded. Pipeline is running — refresh the page in a few minutes to see the new data."})
 
 
 if __name__ == "__main__":

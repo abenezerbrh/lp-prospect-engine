@@ -13,11 +13,11 @@ INPUT_PATH = "data/processed/contacts_clean.csv"
 OUTPUT_PATH = "data/processed/contacts_enriched.csv"
 
 # Model
-MODEL = "gpt-4o-mini"
+MODEL = "gpt-4o-search-preview"
 
 # Pricing per 1M tokens (as of 2025)
-COST_PER_1M_INPUT = 0.15
-COST_PER_1M_OUTPUT = 0.60
+COST_PER_1M_INPUT = 2.50
+COST_PER_1M_OUTPUT = 10.00
 
 # Initialize OpenAI client
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
@@ -61,6 +61,12 @@ CRITICAL DISTINCTION — LP vs GP vs Service Provider:
   public profile emphasizes charitable mission. Research their INVESTMENT OFFICE activity, not
   their programs.
 
+AUM RESEARCH GUIDANCE:
+- Use the ORGANIZATION name as your primary search target for AUM, not the individual contact name.
+- Exception: if Org Type is HNWI, use the individual contact's name to estimate personal wealth.
+- For well-known institutions (endowments, pensions, foundations), AUM is usually publicly reported.
+  Search for their investment office, annual report, or regulatory filings.
+
 Research and return the following fields. Be honest about uncertainty — use "Unknown" rather
 than guessing.
 
@@ -93,7 +99,6 @@ Return ONLY a valid JSON object with no extra text, preamble, or markdown fences
 }}
 """
 
-
 def enrich_org(org_name, org_type, contacts):
     """Call OpenAI to enrich a single organization. Returns enrichment dict."""
     global total_input_tokens, total_output_tokens
@@ -101,10 +106,10 @@ def enrich_org(org_name, org_type, contacts):
     prompt = build_prompt(org_name, org_type, contacts)
 
     response = client.chat.completions.create(
-        model=MODEL,
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0.2,
-    )
+    model=MODEL,
+    messages=[{"role": "user", "content": prompt}],
+    web_search_options={},
+)
 
     # Track tokens
     usage = response.usage
@@ -255,6 +260,8 @@ def main():
     available = [c for c in preview_cols if c in df_final.columns]
     print(f"\nSample enriched contacts:")
     print(df_final[available].head(10).to_string(index=False))
+    return total_cost
+
 
 
 if __name__ == "__main__":
